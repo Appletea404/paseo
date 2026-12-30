@@ -972,6 +972,8 @@ export const ar: TranslationResources = {
         archive: "أرشيف",
         closeTerminalTitle: "إغلاق المحطة؟",
         closeTerminalMessage: "ستتوقف العمليات الجارية في هذه الطرفية.",
+        archiveAgentTitle: "هل تريد أرشفة الوكيل؟",
+        archiveAgentMessage: "سيؤدي إغلاق علامة التبويب هذه إلى أرشفة الوكيل.",
         archiveRunningAgentTitle: "وكيل تشغيل الأرشيف؟",
         archiveRunningAgentMessage:
           "هذا الوكيل لا يزال قيد التشغيل. ستؤدي أرشفته إلى إيقاف الوكيل وإغلاق علامة التبويب.",
@@ -3320,6 +3322,12 @@ export const ar: TranslationResources = {
       activeRoute: "نشط",
     },
     layout: en.settings.layout,
+    tabs: {
+      title: "علامات التبويب",
+      confirmAgentClose: "التأكيد قبل إغلاق علامات تبويب الوكلاء",
+      confirmAgentCloseHint:
+        "السؤال أولًا عندما يؤدي إغلاق علامة التبويب إلى أرشفة وكيلها. يُطلب التأكيد دائمًا للوكلاء قيد التشغيل",
+    },
     editor: {
       title: "المحرر",
       vimKeybindings: "اختصارات Vim",

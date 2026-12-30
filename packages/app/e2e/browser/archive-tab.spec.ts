@@ -6,6 +6,7 @@ import { connectSeedClient } from "../support/helpers/seed-client";
 import { createTempGitRepo } from "../support/helpers/workspace";
 import { buildHostWorkspaceRoute } from "@/utils/host-routes";
 import {
+  archiveActiveAgentWithShortcut,
   closeActiveAgentWithShortcut,
   archiveAgentFromDaemon,
   createIdleAgent,
@@ -78,7 +79,7 @@ test.describe("Archive tab reconciliation", () => {
       await expectAgentIdle(page);
       await fillComposerDraft(page, "Keep this unsent message after closing");
       await expectComposerText(page, "Keep this unsent message after closing");
-      await closeActiveAgentWithShortcut(page, agent.agentId);
+      await archiveActiveAgentWithShortcut(page, agent.agentId);
       await expect.poll(() => fetchAgentArchivedAt(agent.client, agent.agentId)).not.toBeNull();
       await page.reload();
       await openArchivedAgent(page, { agentId: agent.agentId });
@@ -148,7 +149,7 @@ test.describe("Archive tab reconciliation", () => {
         .filter({ visible: true })
         .first()
         .click();
-      await closeActiveAgentWithShortcut(page, archived.id);
+      await archiveActiveAgentWithShortcut(page, archived.id);
       await expect.poll(() => fetchAgentArchivedAt(client, archived.id)).not.toBeNull();
       await reloadWorkspace(page, surviving.workspaceId);
       await expectWorkspaceTabHidden(page, archived.id);
@@ -256,9 +257,8 @@ test.describe("Subagent tab close policy", () => {
         },
       ]);
 
-      page.once("dialog", (dialog) => void dialog.accept());
       await selectWorkspaceAgentTab(page, child.id);
-      await closeActiveAgentWithShortcut(page, child.id);
+      await archiveActiveAgentWithShortcut(page, child.id);
 
       await expect(page.getByText("Agent archived", { exact: true })).toBeVisible({
         timeout: 10_000,

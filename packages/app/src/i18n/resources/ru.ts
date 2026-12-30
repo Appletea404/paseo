@@ -970,6 +970,8 @@ export const ru: TranslationResources = {
         archive: "Архивировать",
         closeTerminalTitle: "Закрыть терминал?",
         closeTerminalMessage: "Запущенные в этом терминале процессы остановятся.",
+        archiveAgentTitle: "Архивировать агента?",
+        archiveAgentMessage: "При закрытии этой вкладки агент будет архивирован.",
         archiveRunningAgentTitle: "Архивировать работающего агента?",
         archiveRunningAgentMessage:
           "Этот агент всё ещё работает. При архивировании агент будет остановлен, а вкладка закрыта.",
@@ -3330,6 +3332,12 @@ export const ru: TranslationResources = {
           },
         },
       },
+    },
+    tabs: {
+      title: "Вкладки",
+      confirmAgentClose: "Подтверждать закрытие вкладок агентов",
+      confirmAgentCloseHint:
+        "Спрашивать, если при закрытии вкладки её агент архивируется. Для работающих агентов подтверждение запрашивается всегда",
     },
     editor: {
       title: "Редактор",

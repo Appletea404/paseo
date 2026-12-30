@@ -132,6 +132,7 @@ export interface AppSettings {
   vimKeybindings: boolean;
   sendShortcut: SendShortcut;
   muteAudioWhileDictating: boolean;
+  confirmAgentTabClose: boolean;
   filePanelAssociations: Record<string, string>;
   /** Desktop-only preferences for implicit opens into the ordinary side pane. */
   openInSidePane: OpenInSidePanePreferences;
@@ -193,6 +194,7 @@ export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
   vimKeybindings: false,
   sendShortcut: "enter",
   muteAudioWhileDictating: true,
+  confirmAgentTabClose: true,
   filePanelAssociations: {},
   openInSidePane: DEFAULT_OPEN_IN_SIDE_PANE_PREFERENCES,
   pullRequestOpenLocation: "explorer",
@@ -306,6 +308,7 @@ const StoredAppSettingsSchema = z
     vimKeybindings: z.boolean().catch(false),
     sendShortcut: z.enum(["enter", "mod-enter"]).catch("enter"),
     muteAudioWhileDictating: z.boolean().catch(DEFAULT_CLIENT_SETTINGS.muteAudioWhileDictating),
+    confirmAgentTabClose: z.boolean().catch(DEFAULT_CLIENT_SETTINGS.confirmAgentTabClose),
     filePanelAssociations: z.record(z.string(), z.string()).catch({}),
     openInSidePane: z
       .object({

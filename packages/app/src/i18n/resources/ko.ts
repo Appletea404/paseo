@@ -957,6 +957,8 @@ export const ko: TranslationResources = {
           "탭 {{count}}개에 저장되지 않은 변경 사항이 있습니다. 닫으면 해당 초안이 삭제됩니다.",
         closeTerminalTitle: "터미널을 닫을까요?",
         closeTerminalMessage: "이 터미널에서 실행 중인 프로세스가 중지됩니다.",
+        archiveAgentTitle: "에이전트를 보관할까요?",
+        archiveAgentMessage: "이 탭을 닫으면 에이전트가 보관됩니다.",
         archiveRunningAgentTitle: "실행 중인 에이전트를 보관할까요?",
         archiveRunningAgentMessage:
           "이 에이전트는 아직 실행 중입니다. 보관하면 에이전트가 중지되고 탭이 닫힙니다.",
@@ -3277,6 +3279,12 @@ export const ko: TranslationResources = {
           serviceUrls: { label: "스크립트의 서비스 URL을 클릭할 때" },
         },
       },
+    },
+    tabs: {
+      title: "탭",
+      confirmAgentClose: "에이전트 탭을 닫기 전에 확인",
+      confirmAgentCloseHint:
+        "탭을 닫으면 에이전트가 보관될 때 먼저 묻습니다. 실행 중인 에이전트는 항상 묻습니다",
     },
     editor: {
       title: "편집기",

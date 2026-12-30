@@ -953,6 +953,8 @@ export const zhCN: TranslationResources = {
         archive: "归档",
         closeTerminalTitle: "关闭终端？",
         closeTerminalMessage: "此终端中正在运行的进程将会停止。",
+        archiveAgentTitle: "归档智能体？",
+        archiveAgentMessage: "关闭此标签会归档该智能体。",
         archiveRunningAgentTitle: "归档正在运行的智能体？",
         archiveRunningAgentMessage: "此智能体仍在运行。归档会停止该智能体并关闭标签。",
         closeTabsLeftTitle: "关闭左侧标签？",
@@ -3238,6 +3240,11 @@ export const zhCN: TranslationResources = {
           },
         },
       },
+    },
+    tabs: {
+      title: "标签",
+      confirmAgentClose: "关闭智能体标签前确认",
+      confirmAgentCloseHint: "关闭标签会归档其智能体时先询问。正在运行的智能体始终会询问",
     },
     editor: {
       title: "编辑器",

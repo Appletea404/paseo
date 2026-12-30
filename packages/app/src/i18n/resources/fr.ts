@@ -963,6 +963,8 @@ export const fr: TranslationResources = {
         archive: "Archiver",
         closeTerminalTitle: "Fermer le terminal ?",
         closeTerminalMessage: "Les processus en cours dans ce terminal s’arrêteront.",
+        archiveAgentTitle: "Archiver l’agent ?",
+        archiveAgentMessage: "Fermer cet onglet archivera l’agent.",
         archiveRunningAgentTitle: "Archiver l’agent en cours ?",
         archiveRunningAgentMessage:
           "Cet agent est toujours en cours d’exécution. L’archiver arrêtera l’agent et fermera l’onglet.",
@@ -3340,6 +3342,12 @@ export const fr: TranslationResources = {
           },
         },
       },
+    },
+    tabs: {
+      title: "Onglets",
+      confirmAgentClose: "Confirmer avant de fermer les onglets d’agent",
+      confirmAgentCloseHint:
+        "Demande d’abord lorsque la fermeture d’un onglet archive son agent. Une confirmation est toujours demandée pour les agents en cours d’exécution",
     },
     editor: {
       title: "Éditeur",

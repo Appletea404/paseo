@@ -27,6 +27,7 @@ import { expectCommandCenterTab } from "../support/helpers/command-center";
 import { openCompactWorkspaceMenu } from "../support/helpers/compact-workspace-scripts";
 import { expectComposerVisible, submitMessage } from "../support/helpers/composer";
 import { installDaemonWebSocketGate } from "../support/helpers/daemon-websocket-gate";
+import { answerDialog } from "../support/helpers/dialog";
 import { openFileExplorer, openFileFromExplorer } from "../support/helpers/file-explorer";
 import {
   clickNewTerminal,
@@ -231,6 +232,11 @@ function closeReopenToggles(count: number): string[] {
   return Array.from({ length: count }, () => [CLOSE_WEB_SHORTCUT, REOPEN_WEB_SHORTCUT]).flat();
 }
 
+/** Closes the active agent tab, accepting the archive confirmation. */
+async function pressCloseShortcut(page: Page): Promise<void> {
+  await answerDialog(page, "accept", () => page.keyboard.press(CLOSE_WEB_SHORTCUT));
+}
+
 /**
  * Presses shortcuts with the page clock stopped, so they all land inside the idle archive grace
  * window however long each Playwright key press takes on a loaded runner. Then runs the page
@@ -242,7 +248,8 @@ async function pressShortcutsWithinArchiveGrace(page: Page, shortcuts: string[])
   const pageNow = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(pageNow + 2_000);
   for (const shortcut of shortcuts) {
-    await page.keyboard.press(shortcut);
+    if (shortcut === CLOSE_WEB_SHORTCUT) await pressCloseShortcut(page);
+    else await page.keyboard.press(shortcut);
   }
   await page.clock.runFor(IDLE_ARCHIVE_DISPATCH_DELAY_MS + 150);
   await page.clock.resume();
@@ -835,7 +842,7 @@ test.describe("Workspace tab recovery", () => {
         await selectWorkspaceAgentTab(page, target.id);
 
         gate.holdNextClientRequest("archive_agent_request");
-        await page.keyboard.press(CLOSE_WEB_SHORTCUT);
+        await pressCloseShortcut(page);
         await gate.waitForHeldClientRequest();
 
         await page.keyboard.press(REOPEN_WEB_SHORTCUT);
@@ -1024,7 +1031,9 @@ test.describe("Workspace tabs on a phone", () => {
           .getByRole("button", { name: `Open menu for ${renamed}` })
           .first()
           .click();
+        const confirmed = acceptNextDialog(page);
         await tapSettledRow(page.getByRole("menuitem", { name: "Close", exact: true }));
+        await confirmed;
 
         await expect(page.getByText("Agent archived", { exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveText("Undo");

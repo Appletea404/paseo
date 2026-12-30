@@ -5,8 +5,8 @@ import { expect, test, type Page } from "../support/fixtures";
 import { gotoAppShell } from "../support/helpers/app";
 import { observeArchivedWorkspaces } from "../support/helpers/archive-head";
 import {
+  archiveActiveAgentWithShortcut,
   archiveAgentFromDaemon,
-  closeActiveAgentWithShortcut,
   createMockIdleAgent,
   expectArchivedAgentFocused,
   fetchAgentArchivedAt,
@@ -701,9 +701,9 @@ test.describe("Workspace archived agents", () => {
     });
 
     await test.step("closed tabs are listed latest first", async () => {
-      await closeActiveAgentWithShortcut(page, pelican.id);
+      await archiveActiveAgentWithShortcut(page, pelican.id);
       await selectWorkspaceAgentTab(page, quokka.id);
-      await closeActiveAgentWithShortcut(page, quokka.id);
+      await archiveActiveAgentWithShortcut(page, quokka.id);
       await openArchivedAgentsMenu(page);
       await expectArchivedAgentsMenu(page, [quokka.title, pelican.title]);
     });

@@ -45,6 +45,7 @@ import {
   installDaemonWebSocketGate,
   type DaemonWebSocketGate,
 } from "../support/helpers/daemon-websocket-gate";
+import { answerDialog } from "../support/helpers/dialog";
 import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { openAgentRoute, seedMockAgentWorkspace } from "../support/helpers/mock-agent";
 import { waitForAgentQueueInReplicaCache } from "../support/helpers/replica-cache-storage";
@@ -403,7 +404,9 @@ async function expectFeedbackFocused(page: Page) {
 
 async function closeAgentTab(page: Page, agentId: string) {
   await page.getByTestId(`workspace-tab-agent_${agentId}`).click({ button: "right" });
-  await page.getByTestId(`workspace-tab-context-agent_${agentId}-close`).click();
+  await answerDialog(page, "accept", () =>
+    page.getByTestId(`workspace-tab-context-agent_${agentId}-close`).click(),
+  );
   await expect(page.getByTestId(`workspace-tab-agent_${agentId}`)).toHaveCount(0);
 }
 

@@ -959,6 +959,8 @@ export const ja: TranslationResources = {
         archive: "アーカイブ",
         closeTerminalTitle: "ターミナルを閉じますか？",
         closeTerminalMessage: "このターミナルで実行中のプロセスは停止します。",
+        archiveAgentTitle: "エージェントをアーカイブしますか？",
+        archiveAgentMessage: "このタブを閉じるとエージェントがアーカイブされます。",
         archiveRunningAgentTitle: "実行中のエージェントをアーカイブしますか？",
         archiveRunningAgentMessage:
           "このエージェントはまだ実行中です。アーカイブするとエージェントが停止してタブが閉じられます。",
@@ -3252,6 +3254,12 @@ export const ja: TranslationResources = {
       activeRoute: "接続中",
     },
     layout: en.settings.layout,
+    tabs: {
+      title: "タブ",
+      confirmAgentClose: "エージェントのタブを閉じる前に確認",
+      confirmAgentCloseHint:
+        "タブを閉じるとエージェントがアーカイブされる場合に、先に確認します。実行中のエージェントは常に確認します",
+    },
     editor: {
       title: "エディター",
       vimKeybindings: "Vim キーバインド",

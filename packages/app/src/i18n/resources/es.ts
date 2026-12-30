@@ -961,6 +961,8 @@ export const es: TranslationResources = {
         archive: "Archivo",
         closeTerminalTitle: "¿Cerrar terminal?",
         closeTerminalMessage: "Los procesos en ejecución en esta terminal se detendrán.",
+        archiveAgentTitle: "¿Archivar agente?",
+        archiveAgentMessage: "Al cerrar esta pestaña se archivará el agente.",
         archiveRunningAgentTitle: "¿Agente de ejecución de archivos?",
         archiveRunningAgentMessage:
           "Este agente todavía está ejecutándose. Archivarlo detendrá al agente y cerrará la pestaña.",
@@ -3269,6 +3271,12 @@ export const es: TranslationResources = {
       activeRoute: "Activa",
     },
     layout: en.settings.layout,
+    tabs: {
+      title: "Pestañas",
+      confirmAgentClose: "Confirmar antes de cerrar pestañas de agentes",
+      confirmAgentCloseHint:
+        "Pregunta primero cuando cerrar una pestaña archiva su agente. Con agentes en ejecución siempre se pregunta",
+    },
     editor: {
       title: "Editor",
       vimKeybindings: "Atajos de Vim",

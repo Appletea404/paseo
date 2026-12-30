@@ -5,6 +5,7 @@ import { DaemonConnectionError, type DaemonClient } from "@getpaseo/client/inter
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBrowserStore } from "@/desktop/browser/store";
+import { APP_SETTINGS_QUERY_KEY, DEFAULT_CLIENT_SETTINGS } from "@/hooks/use-settings/storage";
 import { setPanelInstanceAttributes } from "@/panels/panel-instance-attributes";
 import {
   IDLE_ARCHIVE_DISPATCH_DELAY_MS,
@@ -124,6 +125,7 @@ function setup(setupOptions?: {
     has(workspaceKey: string, terminalId: string): boolean;
     cancel(workspaceKey: string, terminalId: string): void;
   };
+  confirmAgentTabClose?: boolean;
 }) {
   const daemon = createFakeDaemon();
   let currentDaemon = daemon;
@@ -137,6 +139,12 @@ function setup(setupOptions?: {
     onDismiss: () => void;
   }> = [];
   const queryClient = new QueryClient();
+  if (setupOptions?.confirmAgentTabClose !== undefined) {
+    queryClient.setQueryData(APP_SETTINGS_QUERY_KEY, {
+      ...DEFAULT_CLIENT_SETTINGS,
+      confirmAgentTabClose: setupOptions.confirmAgentTabClose,
+    });
+  }
   let connected = true;
   useSessionStore
     .getState()
@@ -571,7 +579,7 @@ describe("closing one tab concurrently", () => {
   });
 
   it("archives an agent once when two closes race", async () => {
-    const { closeTab, daemon, toasts } = setup();
+    const { closeTab, daemon, toasts } = setup({ confirmAgentTabClose: false });
     seedAgent("a-race");
     const tabId = open({ kind: "agent", agentId: "a-race" });
 
@@ -586,8 +594,126 @@ describe("closing one tab concurrently", () => {
 });
 
 describe("closing an agent tab", () => {
-  it("archives an idle agent without asking", async () => {
-    const { closeTab, dialog, daemon } = setup();
+  it("asks before archiving an idle agent by default and keeps the Undo grace window", async () => {
+    vi.useFakeTimers();
+    try {
+      const { closeTab, dialog, daemon, toasts } = setup();
+      seedAgent("a1");
+      const tabId = open({ kind: "agent", agentId: "a1" });
+      dialog.answer(true);
+
+      await expect(closeTab(WORKSPACE_KEY, tabId)).resolves.toBe(true);
+
+      expect(openTabIds()).not.toContain(tabId);
+      expect(dialog.prompts).toEqual([
+        {
+          title: "Archive agent?",
+          message: "Closing this tab will archive the agent.",
+          confirmLabel: "Archive",
+          cancelLabel: "Cancel",
+          destructive: true,
+        },
+      ]);
+      expect(toasts).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(IDLE_ARCHIVE_DISPATCH_DELAY_MS - 1);
+      expect(daemon.requests).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(daemon.requests).toEqual([["archiveAgent", "a1"]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps an idle agent and its tab when cancelled", async () => {
+    vi.useFakeTimers();
+    try {
+      const { closeTab, dialog, daemon, toasts } = setup();
+      seedAgent("a1");
+      const tabId = open({ kind: "agent", agentId: "a1" });
+      dialog.answer(false);
+
+      await expect(closeTab(WORKSPACE_KEY, tabId)).resolves.toBe(false);
+      await vi.advanceTimersByTimeAsync(IDLE_ARCHIVE_DISPATCH_DELAY_MS);
+
+      expect(openTabIds()).toContain(tabId);
+      expect(dialog.prompts).toHaveLength(1);
+      expect(toasts).toEqual([]);
+      expect(daemon.requests).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    { decision: "accepts", accepted: true, requests: [["archiveAgent", "a1"]], toastCount: 1 },
+    { decision: "cancels", accepted: false, requests: [], toastCount: 0 },
+  ])(
+    "asks again when an idle agent starts running behind the prompt and the user $decision",
+    async ({ accepted, requests, toastCount }) => {
+      vi.useFakeTimers();
+      try {
+        const { closeTab, dialog, daemon, toasts } = setup();
+        seedAgent("a1");
+        const tabId = open({ kind: "agent", agentId: "a1" });
+        const answer = Promise.withResolvers<boolean>();
+        dialog.answer(answer.promise, accepted);
+
+        const close = closeTab(WORKSPACE_KEY, tabId);
+        await vi.waitFor(() => expect(dialog.prompts).toHaveLength(1));
+        seedAgent("a1", { status: "running" });
+        answer.resolve(true);
+
+        await expect(close).resolves.toBe(accepted);
+        expect(dialog.prompts.map((prompt) => prompt.title)).toEqual([
+          "Archive agent?",
+          "Archive running agent?",
+        ]);
+        expect(openTabIds().includes(tabId)).toBe(!accepted);
+        expect(toasts).toHaveLength(toastCount);
+
+        // A confirmed running agent skips the idle grace window.
+        await vi.advanceTimersByTimeAsync(0);
+        expect(daemon.requests).toEqual(requests);
+        await vi.advanceTimersByTimeAsync(IDLE_ARCHIVE_DISPATCH_DELAY_MS);
+        expect(daemon.requests).toEqual(requests);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("only closes the tab when the agent is archived elsewhere behind the prompt", async () => {
+    vi.useFakeTimers();
+    try {
+      const { closeTab, closedTabs, dialog, daemon, toasts, replica } = setup();
+      seedAgent("a1");
+      const tabId = open({ kind: "agent", agentId: "a1" });
+      const answer = Promise.withResolvers<boolean>();
+      dialog.answer(answer.promise);
+
+      const close = closeTab(WORKSPACE_KEY, tabId);
+      await vi.waitFor(() => expect(dialog.prompts).toHaveLength(1));
+      replica.commitObservedArchived("a1", "2026-11-01T00:00:00.000Z");
+      answer.resolve(true);
+
+      await expect(close).resolves.toBe(true);
+      await vi.advanceTimersByTimeAsync(IDLE_ARCHIVE_DISPATCH_DELAY_MS);
+
+      expect(openTabIds()).not.toContain(tabId);
+      expect(dialog.prompts).toHaveLength(1);
+      expect(toasts).toEqual([]);
+      expect(daemon.requests).toEqual([]);
+      expect(closedTabs.getState()[WORKSPACE_KEY]?.map((entry) => entry.closeKind)).toEqual([
+        "tab",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("archives an idle agent without asking when the confirmation setting is off", async () => {
+    const { closeTab, dialog, daemon } = setup({ confirmAgentTabClose: false });
     seedAgent("a1");
     const tabId = open({ kind: "agent", agentId: "a1" });
 
@@ -598,18 +724,30 @@ describe("closing an agent tab", () => {
     await vi.waitFor(() => expect(daemon.requests).toEqual([["archiveAgent", "a1"]]));
   });
 
-  it("asks before archiving a running agent", async () => {
-    const { closeTab, dialog, daemon } = setup();
-    seedAgent("a1", { status: "running" });
-    const tabId = open({ kind: "agent", agentId: "a1" });
-    dialog.answer(true);
+  it.each([true, false])(
+    "asks once before archiving a running agent when the confirmation setting is %s",
+    async (confirmAgentTabClose) => {
+      const { closeTab, dialog, daemon } = setup({ confirmAgentTabClose });
+      seedAgent("a1", { status: "running" });
+      const tabId = open({ kind: "agent", agentId: "a1" });
+      dialog.answer(true);
 
-    await expect(closeTab(WORKSPACE_KEY, tabId)).resolves.toBe(true);
+      await expect(closeTab(WORKSPACE_KEY, tabId)).resolves.toBe(true);
 
-    expect(openTabIds()).not.toContain(tabId);
-    expect(dialog.prompts).toHaveLength(1);
-    await vi.waitFor(() => expect(daemon.requests).toEqual([["archiveAgent", "a1"]]));
-  });
+      expect(openTabIds()).not.toContain(tabId);
+      expect(dialog.prompts).toEqual([
+        {
+          title: "Archive running agent?",
+          message:
+            "This agent is still running. Archiving it will stop the agent and close the tab.",
+          confirmLabel: "Archive",
+          cancelLabel: "Cancel",
+          destructive: true,
+        },
+      ]);
+      await vi.waitFor(() => expect(daemon.requests).toEqual([["archiveAgent", "a1"]]));
+    },
+  );
 
   it("keeps a running agent and its tab when cancelled", async () => {
     const { closeTab, dialog, daemon } = setup();
@@ -624,7 +762,9 @@ describe("closing an agent tab", () => {
   });
 
   it("closes a same-workspace subagent tab immediately and offline without archiving or blocking on updateAgent", async () => {
-    const { closeTab, dialog, daemon, disconnect, errors, toasts } = setup();
+    const { closeTab, dialog, daemon, disconnect, errors, toasts } = setup({
+      confirmAgentTabClose: true,
+    });
     seedAgent("parent", { workspaceId: WORKSPACE_ID });
     seedAgent("child", { status: "running", parentAgentId: "parent", workspaceId: WORKSPACE_ID });
     const tabId = open({ kind: "agent", agentId: "child" });
@@ -659,7 +799,7 @@ describe("closing an agent tab", () => {
   });
 
   it("closes a read-only archived agent preview tab as layout-only without archive RPC or Undo toast", async () => {
-    const { closeTab, dialog, daemon, toasts } = setup();
+    const { closeTab, dialog, daemon, toasts } = setup({ confirmAgentTabClose: true });
     seedAgent("archived-preview", {
       status: "idle",
       archivedAt: new Date("2026-10-01T00:00:00.000Z"),
@@ -815,7 +955,9 @@ function mainTabIds(): string[] {
 describe("closed-tab recovery and archive undo toast", () => {
   it("records closed agent and utility tabs, skips terminals/drafts/new_tab/browser, and isolates stacks per workspace", async () => {
     const OTHER_WORKSPACE_KEY = `${SERVER_ID}:workspace-2`;
-    const { closeTab, closedTabs, reopenClosedTab, dialog } = setup();
+    const { closeTab, closedTabs, reopenClosedTab, dialog } = setup({
+      confirmAgentTabClose: false,
+    });
     dialog.answer(true);
     seedAgent("a-rec");
 
@@ -888,7 +1030,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   });
 
   it("reopening a closed agent tab unarchives it live and focuses it at its original position", async () => {
-    const { closeTab, reopenClosedTab, daemon } = setup();
+    const { closeTab, reopenClosedTab, daemon } = setup({ confirmAgentTabClose: false });
     seedAgent("a-first");
     seedAgent("a-mid");
     seedAgent("a-last");
@@ -915,7 +1057,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   });
 
   it("removes the dead tab and opens the next closed entry if a closed agent was deleted on the host", async () => {
-    const { closeTab, reopenClosedTab, daemon } = setup();
+    const { closeTab, reopenClosedTab, daemon } = setup({ confirmAgentTabClose: false });
     const keepTab = open({ kind: "file", path: "src/keep.ts" });
     const fallbackTab = open({ kind: "file", path: "src/fallback.ts" });
     seedAgent("a-gone");
@@ -936,7 +1078,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   it("shows a single Agent archived toast with Undo that collapses cleanly within the grace window", async () => {
     vi.useFakeTimers();
     try {
-      const { closeTab, daemon, toasts } = setup();
+      const { closeTab, daemon, toasts } = setup({ confirmAgentTabClose: false });
       seedAgent("a-undo-grace");
       const stayedTab = open({ kind: "file", path: "src/stay.ts" });
       const agentTab = open({ kind: "agent", agentId: "a-undo-grace" });
@@ -956,7 +1098,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   });
 
   it("shows a single Agent archived toast with Undo that awaits in-flight archive and unarchives live", async () => {
-    const { closeTab, daemon, toasts } = setup();
+    const { closeTab, daemon, toasts } = setup({ confirmAgentTabClose: false });
     seedAgent("a-undo");
     const stayedTab = open({ kind: "file", path: "src/stay.ts" });
     const agentTab = open({ kind: "agent", agentId: "a-undo" });
@@ -1065,7 +1207,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   });
 
   it("uses unarchiveAgent when supported and does not let an older Undo supersede a newer close", async () => {
-    const { closeTab, daemon, toasts, replica } = setup();
+    const { closeTab, daemon, toasts, replica } = setup({ confirmAgentTabClose: false });
     daemon.supportsUnarchiveAgent = true;
     seedAgent("a-race", {}, replica);
     const stayTab = open({ kind: "file", path: "src/stay.ts" });
@@ -1251,7 +1393,7 @@ describe("closed-tab recovery and archive undo toast", () => {
   });
 
   it("keeps the reopened agent tab and reports the error when resume fails with a generic 'not found' provider error", async () => {
-    const { closeTab, reopenClosedTab, daemon, errors } = setup();
+    const { closeTab, reopenClosedTab, daemon, errors } = setup({ confirmAgentTabClose: false });
     const keepTab = open({ kind: "file", path: "src/keep.ts" });
     const olderTab = open({ kind: "file", path: "src/older.ts" });
     seedAgent("a-cli-missing");

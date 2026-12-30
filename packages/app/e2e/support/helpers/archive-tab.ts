@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { buildCreateAgentPreferences, buildSeededHost } from "./daemon-registry";
 import { blockDeveloperDaemon } from "./developer-daemon";
 import { getE2EDaemonPort } from "./daemon-port";
+import { answerDialog } from "./dialog";
 import { getServerId } from "./server-id";
 import { waitForWorkspaceTabsVisible } from "./workspace-tabs";
 import { buildHostAgentDetailRoute, buildHostWorkspaceRoute } from "@/utils/host-routes";
@@ -227,12 +228,17 @@ export async function closeActiveAgentWithShortcut(page: Page, agentId: string):
   await expectWorkspaceTabHidden(page, agentId);
 }
 
+export async function archiveActiveAgentWithShortcut(page: Page, agentId: string): Promise<void> {
+  await answerDialog(page, "accept", () => page.keyboard.press("Alt+Shift+w"));
+  await expectWorkspaceTabHidden(page, agentId);
+}
+
 export async function closeWorkspaceAgentTab(page: Page, agentId: string): Promise<void> {
   const closeButton = page.getByTestId(`workspace-agent-close-${agentId}`).filter({
     visible: true,
   });
   await expect(closeButton.first()).toBeVisible({ timeout: 30_000 });
-  await closeButton.first().click();
+  await answerDialog(page, "accept", () => closeButton.first().click());
   await expectWorkspaceTabHidden(page, agentId);
 }
 

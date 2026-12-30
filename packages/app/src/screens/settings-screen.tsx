@@ -88,6 +88,7 @@ import {
 import { EditorSection } from "@/screens/settings/editor-section";
 import { supportsVimKeybindings } from "@/file-panels/source/editor/capabilities";
 import { FilesSection } from "@/screens/settings/files-section";
+import { TabsSection } from "@/screens/settings/tabs-section";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -1868,6 +1869,7 @@ function SettingsScreenContent({ view, onContentLayout }: SettingsScreenProps) {
             <>
               <SendingSection />
               <ChatSection />
+              <TabsSection />
               {isDesktopApp ? <OpenLocationSection /> : null}
               {supportsVimKeybindings ? <EditorSection /> : null}
               <TerminalSection />

@@ -954,6 +954,8 @@ export const en = {
           "{{count}} tabs have unsaved changes. Closing will discard those drafts.",
         closeTerminalTitle: "Close terminal?",
         closeTerminalMessage: "Running processes in this terminal will stop.",
+        archiveAgentTitle: "Archive agent?",
+        archiveAgentMessage: "Closing this tab will archive the agent.",
         archiveRunningAgentTitle: "Archive running agent?",
         archiveRunningAgentMessage:
           "This agent is still running. Archiving it will stop the agent and close the tab.",
@@ -3270,6 +3272,12 @@ export const en = {
           },
         },
       },
+    },
+    tabs: {
+      title: "Tabs",
+      confirmAgentClose: "Confirm before closing agent tabs",
+      confirmAgentCloseHint:
+        "Ask first when closing a tab archives its agent. Running agents always ask",
     },
     editor: {
       title: "Editor",

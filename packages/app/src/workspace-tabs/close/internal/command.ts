@@ -6,6 +6,11 @@ import type { DismissToast } from "@/components/toast-host";
 import { getDesktopHost } from "@/desktop/host";
 import { removeResidentBrowserWebview } from "@/desktop/browser/resident-webviews";
 import { useBrowserStore } from "@/desktop/browser/store";
+import {
+  APP_SETTINGS_QUERY_KEY,
+  DEFAULT_CLIENT_SETTINGS,
+  type AppSettings,
+} from "@/hooks/use-settings/storage";
 import type {
   SetAgentArchiveDesiredBatchItem,
   SetAgentArchiveDesiredOptions,
@@ -568,6 +573,24 @@ export function createWorkspaceTabClose(ports: WorkspaceTabClosePorts) {
     return true;
   }
 
+  function confirmArchiveAgent(isRunning: boolean): Promise<boolean> {
+    return ports.confirm({
+      title: i18n.t(
+        isRunning
+          ? "workspace.tabs.confirmations.archiveRunningAgentTitle"
+          : "workspace.tabs.confirmations.archiveAgentTitle",
+      ),
+      message: i18n.t(
+        isRunning
+          ? "workspace.tabs.confirmations.archiveRunningAgentMessage"
+          : "workspace.tabs.confirmations.archiveAgentMessage",
+      ),
+      confirmLabel: i18n.t("workspace.tabs.confirmations.archive"),
+      cancelLabel: i18n.t("workspace.tabs.confirmations.cancel"),
+      destructive: true,
+    });
+  }
+
   async function closeAgentTab(input: {
     workspaceKey: string;
     serverId: string;
@@ -575,18 +598,28 @@ export function createWorkspaceTabClose(ports: WorkspaceTabClosePorts) {
     agentId: string;
   }): Promise<boolean> {
     const { workspaceKey, serverId, tabId, agentId } = input;
-    const { agent, policy: closePolicy } = getAgentClosePolicy(serverId, agentId);
+    let { agent, policy: closePolicy } = getAgentClosePolicy(serverId, agentId);
+    let confirmedRunning = agent?.status === "running";
+    const confirmAgentTabClose =
+      ports.queryClient.getQueryData<AppSettings>(APP_SETTINGS_QUERY_KEY)?.confirmAgentTabClose ??
+      DEFAULT_CLIENT_SETTINGS.confirmAgentTabClose;
 
-    if (agent?.status === "running" && closePolicy.kind === "archive-on-close") {
-      const confirmed = await ports.confirm({
-        title: i18n.t("workspace.tabs.confirmations.archiveRunningAgentTitle"),
-        message: i18n.t("workspace.tabs.confirmations.archiveRunningAgentMessage"),
-        confirmLabel: i18n.t("workspace.tabs.confirmations.archive"),
-        cancelLabel: i18n.t("workspace.tabs.confirmations.cancel"),
-        destructive: true,
-      });
-      if (!confirmed) {
+    if (closePolicy.kind === "archive-on-close" && (confirmedRunning || confirmAgentTabClose)) {
+      if (!(await confirmArchiveAgent(confirmedRunning))) {
         return false;
+      }
+      // The agent can start running or be archived elsewhere while a prompt is open.
+      ({ agent, policy: closePolicy } = getAgentClosePolicy(serverId, agentId));
+      if (
+        !confirmedRunning &&
+        closePolicy.kind === "archive-on-close" &&
+        agent?.status === "running"
+      ) {
+        if (!(await confirmArchiveAgent(true))) {
+          return false;
+        }
+        confirmedRunning = true;
+        ({ agent, policy: closePolicy } = getAgentClosePolicy(serverId, agentId));
       }
     }
 
@@ -609,7 +642,7 @@ export function createWorkspaceTabClose(ports: WorkspaceTabClosePorts) {
         },
       ]);
       ports.setAgentArchiveDesired(serverId, agentId, "archived", {
-        confirmedRunning: agent?.status === "running",
+        confirmedRunning,
         agentSnapshot,
         onError: (error) => {
           closedTabs.removeEntry(workspaceKey, entryId);

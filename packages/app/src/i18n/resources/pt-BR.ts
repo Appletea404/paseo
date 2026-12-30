@@ -956,6 +956,8 @@ export const ptBR: TranslationResources = {
         archive: "Arquivar",
         closeTerminalTitle: "Fechar terminal?",
         closeTerminalMessage: "Os processos em execução neste terminal serão interrompidos.",
+        archiveAgentTitle: "Arquivar agente?",
+        archiveAgentMessage: "Fechar esta aba arquivará o agente.",
         archiveRunningAgentTitle: "Arquivar agente em execução?",
         archiveRunningAgentMessage:
           "Este agente ainda está em execução. Arquivá-lo interromperá o agente e fechará a aba.",
@@ -3248,6 +3250,12 @@ export const ptBR: TranslationResources = {
       activeRoute: "Ativa",
     },
     layout: en.settings.layout,
+    tabs: {
+      title: "Abas",
+      confirmAgentClose: "Confirmar antes de fechar abas de agentes",
+      confirmAgentCloseHint:
+        "Pergunta primeiro quando fechar uma aba arquiva o agente dela. Para agentes em execução, a confirmação é sempre pedida",
+    },
     editor: {
       title: "Editor",
       vimKeybindings: "Atalhos do Vim",

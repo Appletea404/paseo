@@ -1669,4 +1669,30 @@ describe("notification preferences storage", () => {
     });
     expect((await loadAppSettingsFromStorage(missingDeps)).muteAudioWhileDictating).toBe(false);
   });
+
+  it("defaults confirmAgentTabClose to true when absent or malformed and preserves explicit false", async () => {
+    const missingDeps = makeDeps({
+      storage: createInMemoryKeyValueStorage({
+        [APP_SETTINGS_KEY]: JSON.stringify({ vimKeybindings: true }),
+      }),
+    });
+    const missingSettings = await loadAppSettingsFromStorage(missingDeps);
+    expect(missingSettings.confirmAgentTabClose).toBe(true);
+    expect(missingSettings.vimKeybindings).toBe(true);
+
+    const malformedDeps = makeDeps({
+      storage: createInMemoryKeyValueStorage({
+        [APP_SETTINGS_KEY]: JSON.stringify({ confirmAgentTabClose: "yes" }),
+      }),
+    });
+    expect((await loadAppSettingsFromStorage(malformedDeps)).confirmAgentTabClose).toBe(true);
+
+    const queryClient = new QueryClient();
+    await saveAppSettings({
+      queryClient,
+      deps: missingDeps,
+      updates: { confirmAgentTabClose: false },
+    });
+    expect((await loadAppSettingsFromStorage(missingDeps)).confirmAgentTabClose).toBe(false);
+  });
 });
